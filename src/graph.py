@@ -1,4 +1,5 @@
 import networkx as nx
+import math
 
 # City data - latitude and longitude
 CITIES = {
@@ -129,6 +130,53 @@ class CityGraph:
     def get_all_road_keys(self) -> set[tuple[str, str]]:
         """Return set of sorted (city_a, city_b) tuples for every edge."""
         return {tuple(sorted(e)) for e in self.G.edges()}
+
+    def A_star(self, start: str, end: str, speed: float):
+        def heuristic(u, v):
+            if (
+                not hasattr(self, "cities")
+                or not isinstance(u, str)
+                or not isinstance(v, str)
+                or u not in self.cities
+                or v not in self.cities
+            ):
+                return 0.0
+
+            lat1, lon1 = self.cities[u]
+            lat2, lon2 = self.cities[v]
+
+            R = 6371.0
+            phi1, phi2 = math.radians(lat1), math.radians(lat2)
+            dphi = math.radians(lat2 - lat1)
+            dlambda = math.radians(lon2 - lon1)
+
+            a = (
+                math.sin(dphi / 2.0) ** 2
+                + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2.0) ** 2
+            )
+            c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+            dist_km = R * c
+
+            return dist_km / speed
+
+        def weight_func(u, v, d):
+            if d.get("speed_multiplier", 1.0) >= 100:
+                return float("inf")
+            return d["distance_km"] / (speed / d.get("speed_multiplier", 1.0))
+
+        try:
+            path = nx.astar_path(
+                self.G, start, end, heuristic=heuristic, weight=weight_func
+            )
+
+            total_hours = nx.astar_path_length(
+                self.G, start, end, heuristic=heuristic, weight=weight_func
+            )
+
+            return path, total_hours
+
+        except nx.NetworkXNoPath:
+            return [], float("inf")
 
     def dijkstra(self, start: str, end: str, speed: float):
         try:

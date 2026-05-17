@@ -104,7 +104,7 @@ class SimulationEngine:
             self.config.order_deadline_min, self.config.order_deadline_max
         )
 
-        _, delivery_h = self.graph.dijkstra(src, dst, self.config.vehicle_speed)
+        _, delivery_h = self.graph.A_star(src, dst, self.config.vehicle_speed)
         delivery_km = delivery_h * self.config.vehicle_speed
         revenue = self.config.base_revenue + self.config.revenue_per_km * delivery_km
 
@@ -214,7 +214,7 @@ class SimulationEngine:
         for wp in waypoints:
             if wp.city == current:
                 continue
-            seg, _ = self.graph.dijkstra(current, wp.city, self.config.vehicle_speed)
+            seg, _ = self.graph.A_star(current, wp.city, self.config.vehicle_speed)
             if not seg:
                 return []
             route.extend(seg[1:])
@@ -233,7 +233,7 @@ class SimulationEngine:
         t = self.env.now
         for wp in waypoints:
             if wp.city != current:
-                _, seg_h = self.graph.dijkstra(current, wp.city, speed)
+                _, seg_h = self.graph.A_star(current, wp.city, speed)
                 t += seg_h
                 current = wp.city
             if wp.action == "delivery" and wp.order_id == order_id:
